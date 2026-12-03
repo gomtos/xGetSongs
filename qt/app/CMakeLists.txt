@@ -23,7 +23,19 @@ xgs_target_defaults(xgsapp)
 # xGetSongs.exe: a GUI program (no console). The static Qt links its default plugins (qwindows, the modern Windows style, the
 # Schannel TLS backend) by itself. app.qrc carries the style sheet.
 set(CMAKE_AUTORCC ON)
-add_executable(xGetSongs WIN32 main.cpp app.qrc app.qss)
+# The icon and the version information (app.rc.in): the version is the project's, the copyright line the one of LICENSE.
+enable_language(RC)
+file(STRINGS "${PROJECT_SOURCE_DIR}/../LICENSE" XGS_LEGAL_COPYRIGHT REGEX "^Copyright" LIMIT_COUNT 1)
+if(NOT XGS_LEGAL_COPYRIGHT)
+    message(FATAL_ERROR "no Copyright line in LICENSE")
+endif()
+set(XGS_VERSION_COMMAS "${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0")
+configure_file(app.rc.in "${CMAKE_CURRENT_BINARY_DIR}/app.rc" @ONLY)
+set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/app.rc" PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/icon.ico")
+add_executable(xGetSongs WIN32 main.cpp app.qrc app.qss "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
 target_link_libraries(xGetSongs PRIVATE xgsapp)
 target_compile_definitions(xGetSongs PRIVATE XGS_APP_VERSION="${PROJECT_VERSION}")
 xgs_target_defaults(xGetSongs)
+# dbghelp.dll (the crash dump) is linked at load time; this makes Windows look for it, and for every other DLL the exe
+# loads, in System32 only (LOAD_LIBRARY_SEARCH_SYSTEM32), never in the exe's folder. The exe only: the tests need not.
+target_link_options(xGetSongs PRIVATE /DEPENDENTLOADFLAG:0x800)

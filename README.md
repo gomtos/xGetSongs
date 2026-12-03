@@ -106,6 +106,14 @@ cargo test --manifest-path sidecar-host\Cargo.toml --test real_sidecar -- --igno
 - 서명하지 않은 파일이라 내려받은 뒤 처음 실행할 때 Windows SmartScreen이 경고할 수 있습니다. 아이콘은 Tauri의 기본 아이콘입니다.
 - yt-dlp, ffmpeg, Node.js(또는 Deno)가 필요한 점은 위 "필요한 것"과 같습니다.
 
+## Qt 판 (옮기는 중)
+
+앱을 C++/Qt로 다시 쓰는 중이고(`qt/`, 설명은 [qt/README.md](qt/README.md)), 이 README의 나머지는 아직 Tauri 판을 설명합니다(Qt 판에 맞게 다시 쓰는 일은 마지막 단계에 합니다).
+
+- `package-exe.bat`은 이제 **Qt 판**을 만듭니다. 만드는 PC에는 Visual Studio 2022(C++)와 vcpkg(`VCPKG_ROOT`, 없으면 `C:\dev\vcpkg`)가 필요하고, 결과는 Java도 압축 풀기도 없는 `dist\xGetSongs.exe` 한 파일입니다. `dist`에 Qt 판이 아닌 `xGetSongs.exe`(Tauri 판)가 있으면 덮어쓰기 전에 `dist\xGetSongs-tauri.exe`로 복사해 둡니다(그 파일이 이미 있으면 그대로 둡니다). `xGetSongs`가 떠 있어서 파일을 바꿀 수 없으면 아무것도 바꾸지 않고, 닫은 뒤 다시 실행하라는 말과 함께 멈춥니다. 옛 판을 만드는 스크립트는 `package-exe-tauri.ps1`입니다.
+- Qt 판의 로그는 `%APPDATA%\xGetSongs\logs\xgetsongs.log`입니다(만들 수 없으면 `%TEMP%\xgetsongs-logs`). 날짜와 5MB 단위로 나뉘고 7일, 합계 50MB까지 보관합니다. 앱이 죽으면(처리되지 않은 예외 등) 같은 폴더에 `xgetsongs-crash.dmp`(미니덤프)가 남고 다음에 죽을 때 덮어씁니다. 덤프에는 그때 메모리에 있던 것(곡 제목 등)이 들어 있을 수 있고 PC 밖으로 나가지 않으니, 필요 없으면 파일을 그냥 지우세요. 멈췄을 때는 덤프 없이 로그에 줄만 남습니다. 지난 실행이 강제 종료나 죽음으로 끝났으면 다음 실행 때 화면 위쪽에 `지난 실행이 비정상적으로 끝났습니다. 로그 폴더: …` 한 줄이 보입니다(닫기 단추로 닫을 수 있음).
+- 예전(Tauri) 판은 Java 런타임을 `%LOCALAPPDATA%\xGetSongs\runtime`에 풀어 두었습니다. Qt 판은 그 폴더를 쓰지 않으니, 옛 판을 더 쓰지 않으면 손으로 지워도 됩니다(탐색기에서 그 폴더를 열어 지우거나 PowerShell에서 `Remove-Item -Recurse "$env:LOCALAPPDATA\xGetSongs\runtime"`). 옛 판을 다시 쓰면 다시 풀립니다.
+
 ## 문제가 생겼을 때
 
 앱이 갑자기 사라지거나 멈췄다면 원인이 아래 파일에 남아 있을 수 있습니다. 로그는 서버(사이드카)가 씁니다.

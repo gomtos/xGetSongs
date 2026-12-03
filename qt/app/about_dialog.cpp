@@ -6,6 +6,8 @@
 #include <QStringList>
 #include <QVBoxLayout>
 
+#include <utility>
+
 using namespace Qt::StringLiterals;
 
 namespace xgs::app {
@@ -18,6 +20,17 @@ QLabel* paragraph(const QString& text, QWidget* parent) {
     label->setTextFormat(Qt::PlainText);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     return label;
+}
+
+/// The libraries linked into the exe with their licences, from the file qt/tools/notices.ps1 writes next to THIRD-PARTY-NOTICES.md
+/// (the same ports and the same words).
+QString libraryList() {
+    static const std::pair<QString, QString> libraries[] = {
+#include "third_party_list.inc"
+    };
+    QStringList entries;
+    for (const auto& [name, license] : libraries) entries.append(name + u" ("_s + license + u')');
+    return u"이 앱에 정적으로 들어 있는 라이브러리: "_s + entries.join(u", "_s) + u'.';
 }
 
 }  // namespace
@@ -41,8 +54,8 @@ AboutDialog::AboutDialog(QWidget* parent) : QDialog(parent) {
         u"Qt "_s + QString::fromLatin1(qVersion()) +
             u"을 GNU LGPL v3에 따라 정적으로 링크해 씁니다. Qt 소스는 https://download.qt.io/official_releases/qt/ 에서 받을 수 있고, "_s
             u"이 앱의 소스와 빌드 방법이 저장소에 있어 다른 Qt로 다시 빌드할 수 있습니다."_s,
-        u"Microsoft Edge WebView2 SDK를 씁니다. Copyright (C) Microsoft Corporation. BSD 3-Clause 형식의 라이선스입니다."_s,
-        u"이 고지들과 LGPLv3·GPLv3 전문은 저장소의 THIRD-PARTY-NOTICES.md 파일에 있습니다."_s,
+        libraryList(),
+        u"각 라이브러리의 저작권 고지와 라이선스 전문, 그리고 LGPLv3·GPLv3 전문은 저장소의 THIRD-PARTY-NOTICES.md 파일에 있습니다."_s,
     };
     m_text = title;
     for (const QString& text : paragraphs) {
