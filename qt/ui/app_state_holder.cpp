@@ -205,6 +205,10 @@ void AppStateHolder::dismissError() {
     update([](UiState& state) { state.error.reset(); });
 }
 
+void AppStateHolder::showNotice(const QString& text) {
+    update([&](UiState& state) { state.error = text; });
+}
+
 // ---- remembered options ----
 
 void AppStateHolder::changeOptions(const std::function<void(UiState&)>& change) {

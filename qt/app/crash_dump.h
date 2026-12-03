@@ -26,10 +26,9 @@ class FileLogger;
 // so no error box appears and no report is sent anywhere.
 namespace xgs::app {
 
-/// The dump file names, in the log folder. They do not match the names FileLogger rolls or deletes (`xgetsongs.log`,
+/// The dump file name, in the log folder. It does not match the names FileLogger rolls or deletes (`xgetsongs.log`,
 /// `xgetsongs.<date>.<N>.log`).
 inline const QString CrashDumpFileName = QStringLiteral("xgetsongs-crash.dmp");
-inline const QString HangDumpFileName = QStringLiteral("xgetsongs-hang.dmp");
 /// The logger name of the crash line.
 inline const QString CrashLoggerName = QStringLiteral("xgs.crash");
 
@@ -53,9 +52,5 @@ public:
 private:
     std::unique_ptr<State> m_state;
 };
-
-/// Writes a minidump (MiniDumpNormal) of this process to path, replacing the file. For the hang dump: not for use inside a crash.
-/// false when the file cannot be made or the dump fails (the file is then removed).
-bool writeMiniDump(const QString& path) noexcept;
 
 }  // namespace xgs::app

@@ -14,7 +14,7 @@
 // xGetSongs (the Qt build): one copy at a time (shared with the Tauri build), the settings and playlists of %APPDATA%\xGetSongs,
 // the real engine, and the window. The app ends when the window closes, whatever else is open (the hidden WebView2 window of the
 // Google lookup is no Qt window and never keeps it alive); the engine is taken down after the event loop, in order. The diagnostics
-// (the log file, the records, the crash and hang dumps; diagnostics.h) start right after the single-instance check, so a second copy
+// (the log file, the records, the crash dump; diagnostics.h) start right after the single-instance check, so a second copy
 // writes nothing into the first one's files, and before everything else.
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
@@ -45,6 +45,8 @@ int main(int argc, char* argv[]) {
         QCoreApplication::quit();
     });
     window->show();
+    // The decision about the previous run was made while the diagnostics started, before this run's marker replaced it.
+    if (diagnostics && diagnostics->previousRunEndedAbnormally()) window->showNotice(diagnostics->previousRunNotice());
     const int code = app.exec();
     // Before the teardown: its waits (up to about 1.5 s for a job) are not a hang. The job count of the exit record is the one
     // the user left behind (the teardown cancels them all).

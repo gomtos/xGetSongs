@@ -271,19 +271,4 @@ bool CrashHandler::installed() const {
     return m_state && m_state->installed;
 }
 
-bool writeMiniDump(const QString& path) noexcept {
-    try {
-        const QString native = QDir::toNativeSeparators(path);
-        const HANDLE file = CreateFileW(wide(native), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (file == INVALID_HANDLE_VALUE) return false;
-        const bool written =
-            MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), file, MiniDumpNormal, nullptr, nullptr, nullptr) != FALSE;
-        CloseHandle(file);
-        if (!written) DeleteFileW(wide(native));
-        return written;
-    } catch (...) {
-        return false;
-    }
-}
-
 }  // namespace xgs::app

@@ -76,6 +76,13 @@ using PreviousRun = std::variant<PreviousRunNone, PreviousRunStillRunning, Previ
 PreviousRun judgePreviousRun(const std::optional<RunMarker>& previous,
                              const std::function<std::optional<Instant>(qint64)>& startOf);
 
+/// Whether the previous run ended abnormally: its marker still says running and its process is gone (a crash, a kill, a power cut).
+/// A run that closed, that was asked to quit by the user or that the session end took down (the exit record rewrites the marker
+/// first), a first run (no marker) and a run that is still alive are not.
+inline bool endedAbnormally(const PreviousRun& run) {
+    return std::holds_alternative<PreviousRunUnclean>(run);
+}
+
 /// A line for the log: warn says whether it is a warning.
 struct PreviousRunNote {
     bool warn = false;

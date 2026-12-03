@@ -75,6 +75,9 @@ public:
     /// Changing the rank of a single video rewrites its file name in the preview.
     void onSingleRank(int value);
     void dismissError();
+    /// Shows text in the screen's message banner (the place of errors, with its close button), as a note of the app itself: used
+    /// once after the window is shown. Whatever the next action of the user shows there replaces it.
+    void showNotice(const QString& text);
 
     // ---- remembered options ----
     /// Saves the options as they are now, at once, and drops a save that is still waiting. Call it when the window closes,

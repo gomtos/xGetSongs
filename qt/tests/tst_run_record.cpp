@@ -224,6 +224,40 @@ private slots:
         QCOMPARE(m_capture.at(Level::Info, diagnosticsLogger()).size(), size_t(1));  // the startup record
     }
 
+    // ---- added: the decision the screen's notice rests on (Q5 decision 3) --------------------------------------------
+
+    void onlyARunWithoutAnExitRecordWhoseProcessIsGoneEndedAbnormally() {
+        QVERIFY(!start()->previousRunEndedAbnormally());  // a first run: no marker at all
+
+        writeMarker(renderExited(77, m_earlier, true, m_earlier.plusSeconds(60)));
+        QVERIFY(!start()->previousRunEndedAbnormally());  // the window was closed
+
+        writeMarker(renderExited(77, m_earlier, false, m_earlier.plusSeconds(60)));
+        QVERIFY(!start()->previousRunEndedAbnormally());  // a logoff or shutdown: the exit record is written first, reason=other
+
+        writeMarker(renderRunning(77, m_earlier));
+        QVERIFY(!start(FakeProcesses({{77, m_earlier}}))->previousRunEndedAbnormally());  // that run is still alive
+
+        writeMarker(renderRunning(77, m_earlier));
+        QVERIFY(start()->previousRunEndedAbnormally());  // killed or crashed: the marker still says running, the process is gone
+
+        writeMarker(u"state=nonsense"_s);
+        QVERIFY(!start()->previousRunEndedAbnormally());  // a marker that is none
+    }
+
+    void theJudgementIsMadeBeforeThisRunsMarkerReplacesTheOldOne() {
+        // Run A is killed (no exit record). Run B sees that, and writes its own running marker over A's; B then ends properly and
+        // C must see a clean end. Had B judged after writing its marker it would have seen its own `running` (and, with its own
+        // pid alive, nothing wrong); had it kept the old marker C would see A's death again.
+        { auto a = start(); }
+        auto b = start();
+        QVERIFY(b->previousRunEndedAbnormally());
+        QVERIFY(b->previousRunEndedAbnormally());  // asking again does not change the answer
+        b->markUserExit();
+        b->logExit();
+        QVERIFY(!start()->previousRunEndedAbnormally());
+    }
+
     void anotherRunThatIsStillAliveIsAnInfoLine() {
         writeMarker(renderRunning(77, m_earlier));
 

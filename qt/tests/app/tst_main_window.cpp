@@ -25,6 +25,7 @@
 #include "about_dialog.h"
 #include "app_services.h"
 #include "app_test_support.h"
+#include "diagnostics.h"
 #include "labels.h"
 #include "lyrics/google/browser_channel.h"
 #include "lyrics/google/google_lyrics_provider.h"
@@ -40,6 +41,7 @@ using namespace Qt::StringLiterals;
 using xgs::app::AboutDialog;
 using xgs::app::AppPaths;
 using xgs::app::AppServices;
+using xgs::app::abnormalExitNotice;
 using xgs::app::MainWindow;
 using xgs::app::MainWindowPrompts;
 using xgs::app::test::FakeRemotePlaylists;
@@ -490,6 +492,22 @@ private slots:
         QVERIFY(!banner->isVisible());
     }
 
+    void aNoticeShowsInTheMessageBannerWithoutAnotherWindow() {
+        Rig rig;
+        rig.open();
+        QWidget* banner = rig.find<QWidget>(u"errorBanner"_s);
+        QVERIFY(!banner->isVisible());
+        const int windowsBefore = QApplication::topLevelWidgets().size();
+        const QString notice = abnormalExitNotice(u"C:\\더미\\logs"_s);
+        rig.window->showNotice(notice);
+        QVERIFY(banner->isVisible());
+        QCOMPARE(rig.find<QLabel>(u"errorText"_s)->text(), notice);
+        QCOMPARE(rig.find<QLabel>(u"errorText"_s)->text(), u"지난 실행이 비정상적으로 끝났습니다. 로그 폴더: C:\\더미\\logs"_s);
+        QCOMPARE(QApplication::topLevelWidgets().size(), windowsBefore);   // no dialog, no box
+        QTest::mouseClick(rig.find<QPushButton>(u"errorClose"_s), Qt::LeftButton);
+        QVERIFY(!banner->isVisible());
+    }
+
     void theOptionsReachTheHolderAndTheFolderButtons() {
         Rig rig;
         rig.open();
@@ -539,6 +557,11 @@ private slots:
         QVERIFY(text.contains(u"LGPL"_s));
         QVERIFY(text.contains(u"WebView2"_s));
         QVERIFY(text.contains(u"THIRD-PARTY-NOTICES"_s));
+        // The libraries of THIRD-PARTY-NOTICES.md's generated part (qt/tools/notices.ps1 writes both from one table).
+        for (const QString& name : {u"zlib"_s, u"libpng"_s, u"FreeType"_s, u"HarfBuzz"_s, u"PCRE2"_s, u"double-conversion"_s,
+                                    u"Brotli"_s, u"bzip2"_s, u"MD4C"_s, u"Microsoft Edge WebView2 SDK"_s}) {
+            QVERIFY2(text.contains(name), qPrintable(name));
+        }
     }
 
     void theServicesAreMadeAndTornDownWithoutAWindowOrAProcess() {

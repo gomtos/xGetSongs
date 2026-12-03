@@ -311,7 +311,8 @@
     "added": [
       "aTrailingSeparatorDoesNotDoubleTheBackslash", "noCandidateGivesNoFolderAndThrowsNothing", "theDefaultReportGoesToStderrAndNeverThrows",
       "theLinesAreTheKotlinOnesWithQtOsAndProcessorLinesInsteadOfJavaAndHeap",
-      "startPreparesTheFolderAndLogsTheStartupRecord", "theStartDoesNotThrowWhenTheLogFolderCannotBeMade"
+      "startPreparesTheFolderAndLogsTheStartupRecord", "theStartDoesNotThrowWhenTheLogFolderCannotBeMade",
+      "onlyARunWithoutAnExitRecordWhoseProcessIsGoneEndedAbnormally", "theJudgementIsMadeBeforeThisRunsMarkerReplacesTheOldOne"
     ],
     "omitted": [
       {"name": "theStartupRecordAsksForNothingBeyondTheListedProperties", "reason": "Java system properties: the Qt record takes plain values, there is nothing to ask for"},

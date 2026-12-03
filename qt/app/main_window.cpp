@@ -693,6 +693,10 @@ void MainWindow::showAbout() {
     m_prompts.runDialog(dialog);
 }
 
+void MainWindow::showNotice(const QString& text) {
+    m_holder->showNotice(text);
+}
+
 void MainWindow::bringToFront() {
     if (isMinimized()) setWindowState((windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
     show();

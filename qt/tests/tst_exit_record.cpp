@@ -56,7 +56,7 @@ private slots:
         const auto exit = describeExit(true, 0, 3s);
 
         QVERIFY(!exit.warn);
-        QVERIFY2(has(exit.text, u"JVM 종료 시작"_s), qPrintable(exit.text));
+        QVERIFY2(has(exit.text, u"종료 시작"_s), qPrintable(exit.text));
         QVERIFY2(has(exit.text, u"사용자가 창을 닫음"_s), qPrintable(exit.text));
         QVERIFY2(has(exit.text, u"등록된 작업 0개"_s), qPrintable(exit.text));
         QVERIFY2(has(exit.text, u"가동 3초"_s), qPrintable(exit.text));
@@ -75,7 +75,7 @@ private slots:
         const auto exit = describeExit(false, 1, 5min);
 
         QVERIFY(exit.warn);
-        QVERIFY2(has(exit.text, u"JVM 종료 시작"_s), qPrintable(exit.text));
+        QVERIFY2(has(exit.text, u"종료 시작"_s), qPrintable(exit.text));
         QVERIFY2(has(exit.text, u"창을 닫지 않은 종료 (콘솔 종료, SIGTERM, 로그오프·시스템 종료, 또는 처리되지 않은 예외 뒤의 종료)"_s),
                  qPrintable(exit.text));
         QVERIFY2(has(exit.text, u"등록된 작업 1개"_s), qPrintable(exit.text));
@@ -132,7 +132,7 @@ private slots:
         QCOMPARE(events.front().level, Level::Info);
         QCOMPARE(events.front().logger, QString::fromUtf16(ExitRecord::LoggerName));
         const QString& message = events.front().message;
-        QVERIFY2(has(message, u"JVM 종료 시작"_s), qPrintable(message));
+        QVERIFY2(has(message, u"종료 시작"_s), qPrintable(message));
         QVERIFY2(has(message, u"사용자가 창을 닫음"_s), qPrintable(message));
         QVERIFY2(has(message, u"등록된 작업 3개"_s), qPrintable(message));
         QVERIFY2(has(message, u"가동 2분 5초"_s), qPrintable(message));
@@ -209,7 +209,7 @@ private slots:
 
         const auto events = m_capture.events();
         QCOMPARE(events.size(), size_t(1));  // it still says that the process is going down
-        QVERIFY(has(events.front().message, u"JVM 종료 시작"_s));
+        QVERIFY(has(events.front().message, u"종료 시작"_s));
     }
 
     void anErrorFromAnyOfTheFiguresStillLeavesTheRecord() {
@@ -226,7 +226,7 @@ private slots:
         const auto events = m_capture.events();
         QCOMPARE(events.size(), size_t(1));
         const QString& message = events.front().message;
-        QVERIFY2(has(message, u"JVM 종료 시작"_s) && has(message, u"등록된 작업 수를 알 수 없음"_s), qPrintable(message));
+        QVERIFY2(has(message, u"종료 시작"_s) && has(message, u"등록된 작업 수를 알 수 없음"_s), qPrintable(message));
     }
 
     void theUserFlagIsNotUndoneByLoggingTwice() {

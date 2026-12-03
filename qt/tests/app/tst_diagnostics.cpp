@@ -146,6 +146,56 @@ private slots:
         QVERIFY2(marker.startsWith(u"state=running\n"_s), "dropping the diagnostics is no exit record: only logExit writes one");
     }
 
+    // ---- the notice about the previous run (Q5 decision 3) --------------------------------------------------------------------
+
+    // The marker of a run that is gone: a pid no live process has with that start time (in this process the same pid would be
+    // this very process, which is alive, and its marker would not be a dead run's).
+    void writeDeadRunsMarker() {
+        QVERIFY(QDir().mkpath(logDir()));
+        QFile marker(logDir() + u"\\last-run.txt"_s);
+        QVERIFY(marker.open(QIODevice::WriteOnly));
+        marker.write("state=running\npid=1999999\nstarted=2026-10-07T12:15:40.123Z\n");
+    }
+
+    void aKilledPreviousRunGivesTheNoticeWithTheLogFolder() {
+        writeDeadRunsMarker();
+        auto diagnostics = Diagnostics::start(m_paths, quiet());
+        QVERIFY(diagnostics);
+        QVERIFY(diagnostics->previousRunEndedAbnormally());
+        QCOMPARE(diagnostics->previousRunNotice(), u"지난 실행이 비정상적으로 끝났습니다. 로그 폴더: "_s + logDir());
+        // The marker of this run replaced the old one, but the answer was taken before.
+        QVERIFY(diagnostics->previousRunEndedAbnormally());
+        QVERIFY(readText(logFile()).contains(u"정상 종료 기록 없이 끝났음"_s));
+    }
+
+    void aFirstRunACleanExitAndALogoffGiveNoNotice() {
+        {
+            auto first = Diagnostics::start(m_paths, quiet());   // no marker yet
+            QVERIFY(!first->previousRunEndedAbnormally());
+            QVERIFY(first->previousRunNotice().isEmpty());
+            first->markUserExit();
+            first->logExit();
+        }
+        {
+            auto afterClose = Diagnostics::start(m_paths, quiet());
+            QVERIFY(!afterClose->previousRunEndedAbnormally());
+            QVERIFY(afterClose->previousRunNotice().isEmpty());
+            // The end of the Windows session: the exit record (and so the marker) is written before the process goes.
+            afterClose->handleWindowsMessage(WM_QUERYENDSESSION, 0);
+            afterClose->handleWindowsMessage(WM_ENDSESSION, 1);
+        }
+        const QString marker = readText(logDir() + u"\\last-run.txt"_s);
+        QVERIFY2(marker.contains(u"state=exited"_s) && marker.contains(u"reason=other"_s), qPrintable(marker));
+        auto afterLogoff = Diagnostics::start(m_paths, quiet());
+        QVERIFY(!afterLogoff->previousRunEndedAbnormally());
+        QVERIFY(afterLogoff->previousRunNotice().isEmpty());
+    }
+
+    void theNoticeLeavesOutTheFolderWhenThereIsNone() {
+        QCOMPARE(xgs::app::abnormalExitNotice(QString()), u"지난 실행이 비정상적으로 끝났습니다."_s);
+        QCOMPARE(xgs::app::abnormalExitNotice(u"C:\\x"_s), u"지난 실행이 비정상적으로 끝났습니다. 로그 폴더: C:\\x"_s);
+    }
+
     void qtMessagesGoToTheLogWithTheirCategoryAndWithoutPaths() {
         auto diagnostics = Diagnostics::start(m_paths, quiet());
         qCWarning(lcTest) << "failed to open" << u"C:\\Users\\Some User\\Music\\더미 하나.m4a"_s;
@@ -201,7 +251,7 @@ private slots:
         QCOMPARE(containing(all, u"INFO  [main] xgs.diagnostics - 사용자가 창 닫기를 요청함"_s).size(), 1);
         const QStringList exits = containing(all, u" xgs.exit - "_s);
         QCOMPARE(exits.size(), 1);
-        QVERIFY2(exits.first().contains(u"INFO  [main] xgs.exit - JVM 종료 시작: 사용자가 창을 닫음 (가동 "_s) &&
+        QVERIFY2(exits.first().contains(u"INFO  [main] xgs.exit - 종료 시작: 사용자가 창을 닫음 (가동 "_s) &&
                      exits.first().endsWith(u"초, 등록된 작업 2개)"_s),
                  qPrintable(exits.first()));
         const QString marker = readText(logDir() + u"\\last-run.txt"_s);
@@ -223,7 +273,7 @@ private slots:
         QCOMPARE(containing(all, u"INFO  [main] xgs.diagnostics - Windows가 로그오프·종료를 묻음"_s).size(), 1);
         const QStringList exits = containing(all, u" xgs.exit - "_s);
         QCOMPARE(exits.size(), 1);
-        QVERIFY2(exits.first().contains(u"WARN  [main] xgs.exit - JVM 종료 시작: 창을 닫지 않은 종료"_s), qPrintable(exits.first()));
+        QVERIFY2(exits.first().contains(u"WARN  [main] xgs.exit - 종료 시작: 창을 닫지 않은 종료"_s), qPrintable(exits.first()));
         const QString marker = readText(logDir() + u"\\last-run.txt"_s);
         QVERIFY2(marker.startsWith(u"state=exited\n"_s) && marker.contains(u"\nreason=other\n"_s), qPrintable(marker));
     }
@@ -269,7 +319,7 @@ private slots:
 
     // ---- the hang watch -------------------------------------------------------------------------------------------------------
 
-    void aStalledGuiThreadIsRecordedOnceWithOneDump() {
+    void aStalledGuiThreadIsRecordedOnceWithoutADump() {
         auto diagnostics = Diagnostics::start(m_paths, quickWatch());
         QVERIFY(waitUntilWatching(*diagnostics));
 
@@ -282,12 +332,13 @@ private slots:
         const QStringList hung = containing(all, u" xgs.hang - 화면 스레드가 "_s);
         QCOMPARE(hung.size(), 1);
         QVERIFY2(hung.first().contains(u" ERROR [xgs-hang-watchdog] xgs.hang - 화면 스레드가 "_s) &&
-                     hung.first().endsWith(u"초 동안 응답하지 않음 (덤프: xgetsongs-hang.dmp)"_s),
+                     hung.first().endsWith(u"초 동안 응답하지 않음"_s),
                  qPrintable(hung.first()));
         const QStringList recovered = containing(all, u"화면 스레드 응답 회복"_s);
         QCOMPARE(recovered.size(), 1);
         QVERIFY2(recovered.first().contains(u" WARN  [xgs-hang-watchdog] xgs.hang - 화면 스레드 응답 회복 (총 "_s), qPrintable(recovered.first()));
-        QVERIFY(isMiniDump(logDir() + u"\\xgetsongs-hang.dmp"_s));
+        // The owner decided (2026-11-29) that a hang leaves a log line and no dump.
+        QVERIFY(QDir(logDir()).entryList({u"*.dmp"_s}, QDir::Files).isEmpty());
     }
 
     void aModalDialogIsNotAHang() {
@@ -316,7 +367,6 @@ private slots:
         QTest::qWait(300);
         diagnostics.reset();
         QCOMPARE(containing(lines(logFile()), u"xgs.hang"_s).size(), 0);
-        QVERIFY(!QFile::exists(logDir() + u"\\xgetsongs-hang.dmp"_s));
     }
 
     void aSlowStartBeforeTheEventLoopIsNoHang() {
@@ -328,7 +378,6 @@ private slots:
         QTest::qWait(600);   // a dozen ticks of a running loop
         diagnostics->stopWatching();
         QCOMPARE(containing(lines(logFile()), u"xgs.hang"_s).size(), 0);
-        QVERIFY(!QFile::exists(logDir() + u"\\xgetsongs-hang.dmp"_s));
     }
 
     void aWatchThatNeverBeganStopsCleanly() {
@@ -415,10 +464,10 @@ private slots:
         QCOMPARE(readText(dir + u"\\xgetsongs-crash.dmp"_s), u"MDMP earlier dump"_s);
     }
 
-    void theDumpFilesAreNeverTakenForRolledLogs() {
+    void theCrashDumpIsNeverTakenForARolledLog() {
         QVERIFY(QDir().mkpath(logDir()));
-        for (const QString& name : {xgs::app::CrashDumpFileName, xgs::app::HangDumpFileName}) {
-            QFile dump(logDir() + u'\\' + name);
+        {
+            QFile dump(logDir() + u'\\' + xgs::app::CrashDumpFileName);
             QVERIFY(dump.open(QIODevice::WriteOnly));
             dump.write(QByteArray(1024 * 1024, 'x'));
         }
@@ -430,7 +479,6 @@ private slots:
         for (int i = 0; i < 20; ++i) logger.write(xgs::diag::Level::Info, u"main"_s, u"xgs.test"_s, QString(80, u'.'));
         logger.close();
         QVERIFY(QFile::exists(logDir() + u'\\' + xgs::app::CrashDumpFileName));
-        QVERIFY(QFile::exists(logDir() + u'\\' + xgs::app::HangDumpFileName));
     }
 
     // ---- the work folder ---------------------------------------------------------------------------------------------------

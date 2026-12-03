@@ -32,7 +32,7 @@ namespace xgs::app {
 
 namespace {
 
-constexpr DWORD WatchJoinMs = 2'000;   // Kotlin waited 500 ms; a hang dump in progress may take a moment longer
+constexpr DWORD WatchJoinMs = 2'000;   // Kotlin waited 500 ms; a tick in progress may take a moment longer
 const QString HangLoggerName = QString::fromUtf16(diag::HangWatchdog::LoggerName);
 
 // ---- Qt's messages -------------------------------------------------------------------------------------------------------------
@@ -88,7 +88,7 @@ private:
     Diagnostics& m_diagnostics;
 };
 
-/// What the hang watch thread uses. Shared with the thread: if the thread cannot be joined in time (a dump that never ends), it
+/// What the hang watch thread uses. Shared with the thread: if the thread cannot be joined in time (a tick that never ends), it
 /// keeps this alive and the GUI-thread object its beats are posted to is left too.
 struct Watch {
     std::unique_ptr<diag::HangWatchdog> dog;
@@ -125,23 +125,20 @@ void beginWatch(Diagnostics::State& s) noexcept {
         const std::shared_ptr<Watch> watch = s.watch;
         if (!watch || watch->dog || s.watchThread.joinable()) return;
         QObject* const target = watch->target;
-        const QString dumpPath = s.logDir + u'\\' + HangDumpFileName;
         const diag::LogSink sink = s.sink;
         watch->dog = std::make_unique<diag::HangWatchdog>(
             [target](std::function<void()> beat) {
                 if (!QMetaObject::invokeMethod(target, std::move(beat), Qt::QueuedConnection)) throw std::runtime_error("post");
             },
             [] { return diag::monotonicMillis(); }, sink, s.options.hang);
-        watch->dog->setOnHung([sink, dumpPath](const diag::Hung& hung) {
+        watch->dog->setOnHung([sink](const diag::Hung& hung) {
             const QString seconds = QString::number(hung.silentMs / 1'000);
             if (hung.repeat) {
                 sink(diag::Level::Error, HangLoggerName, u"화면 스레드가 "_s + seconds + u"초 동안 응답하지 않음 (계속)"_s);
                 return;
             }
-            // One dump per hang: the first report.
-            const bool dumped = writeMiniDump(dumpPath);
-            sink(diag::Level::Error, HangLoggerName,
-                 u"화면 스레드가 "_s + seconds + u"초 동안 응답하지 않음 ("_s + (dumped ? u"덤프: "_s + HangDumpFileName : u"덤프 없음"_s) + u')');
+            // The first report of a hang: a log line only (the owner decided against a dump of a hang).
+            sink(diag::Level::Error, HangLoggerName, u"화면 스레드가 "_s + seconds + u"초 동안 응답하지 않음"_s);
         });
         watch->dog->setOnRecovered([sink](const diag::Recovered& recovered) {
             sink(diag::Level::Warn, HangLoggerName, u"화면 스레드 응답 회복 (총 "_s + QString::number(recovered.totalMs / 1'000) + u"초)"_s);
@@ -164,6 +161,11 @@ void beginWatch(Diagnostics::State& s) noexcept {
 }
 
 }  // namespace
+
+QString abnormalExitNotice(const QString& logDir) {
+    const QString line = u"지난 실행이 비정상적으로 끝났습니다."_s;
+    return logDir.isEmpty() ? line : line + u" 로그 폴더: "_s + QDir::toNativeSeparators(logDir);
+}
 
 std::unique_ptr<Diagnostics> Diagnostics::start(const AppPaths& paths, DiagnosticsOptions options) noexcept {
     std::unique_ptr<Diagnostics> diagnostics;
@@ -244,6 +246,14 @@ QString Diagnostics::logDir() const {
     return m_state->logDir;
 }
 
+bool Diagnostics::previousRunEndedAbnormally() const {
+    return m_state->record && m_state->record->previousRunEndedAbnormally();
+}
+
+QString Diagnostics::previousRunNotice() const {
+    return previousRunEndedAbnormally() ? abnormalExitNotice(m_state->logDir) : QString();
+}
+
 diag::LogSink Diagnostics::sink() const {
     return m_state->sink;
 }
@@ -272,7 +282,7 @@ void Diagnostics::stopWatching() noexcept {
             s.watch->target = nullptr;
         }
     } else {
-        // Stuck in a dump: left to end with the process. It holds the Watch; its target object is left alive for it.
+        // Stuck in a tick: left to end with the process. It holds the Watch; its target object is left alive for it.
         s.watchThread.detach();
     }
     s.watch.reset();

@@ -23,7 +23,8 @@ void tell(const LogSink& log, Level level, const QString& text) {
 
 }  // namespace
 
-std::unique_ptr<RunMarkerFile> startMarker(const QString& logDir, const Processes& processes, const LogSink& log) {
+std::unique_ptr<RunMarkerFile> startMarker(const QString& logDir, const Processes& processes, const LogSink& log,
+                                           PreviousRun* previous) {
     std::unique_ptr<RunMarkerFile> marker;
     try {
         marker = std::make_unique<RunMarkerFile>(markerPath(logDir), processes.ownPid(), processes.ownStart());
@@ -32,8 +33,9 @@ std::unique_ptr<RunMarkerFile> startMarker(const QString& logDir, const Processe
         return nullptr;
     }
     try {
-        const auto note = describePreviousRun(
-            judgePreviousRun(marker->read(), [&processes](qint64 pid) { return processes.startOf(pid); }));
+        const PreviousRun judged = judgePreviousRun(marker->read(), [&processes](qint64 pid) { return processes.startOf(pid); });
+        if (previous != nullptr) *previous = judged;
+        const auto note = describePreviousRun(judged);
         if (note) tell(log, note->warn ? Level::Warn : Level::Info, note->text);
     } catch (...) {
         tell(log, Level::Warn, QStringLiteral("이전 실행 기록을 확인하지 못함 (") + currentExceptionName() + QStringLiteral(")"));
@@ -47,7 +49,9 @@ RunRecord::RunRecord(const QString& logDir, const LogSink& log, const Processes&
     : m_log(log) {
     ensureLogDirectory(logDir);
     tell(log, Level::Info, startupText);
-    m_marker = startMarker(logDir, processes, log);
+    PreviousRun previous;
+    m_marker = startMarker(logDir, processes, log, &previous);
+    m_previousAbnormal = endedAbnormally(previous);
 
     if (!uptime) {
         const qint64 startedAt = monotonicMillis();

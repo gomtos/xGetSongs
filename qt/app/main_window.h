@@ -69,6 +69,9 @@ public:
     /// A second copy of the app was started: this window comes to the front (as the Tauri app's single-instance callback did).
     void bringToFront();
 
+    /// A line in the message banner of the screen (no dialog, no new window); the caller shows it after show().
+    void showNotice(const QString& text);
+
 signals:
     /// The window has closed, after the options were written: the app ends now.
     void closed();

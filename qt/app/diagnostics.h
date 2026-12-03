@@ -17,6 +17,10 @@ namespace xgs::app {
 
 struct AppPaths;
 
+/// The notice of an abnormal end of the previous run: `지난 실행이 비정상적으로 끝났습니다. 로그 폴더: <logDir>`, or without the
+/// folder part when logDir is empty (the folder could not be determined). Widget-free: the screen only shows the text.
+QString abnormalExitNotice(const QString& logDir);
+
 /// What a test changes; the app uses the defaults (the Kotlin HangWatchdog's figures: a beat a second, a hang after 5 s).
 struct DiagnosticsOptions {
     /// The temp folder of the second log folder candidate; empty: QDir::tempPath().
@@ -41,6 +45,12 @@ public:
     Diagnostics& operator=(const Diagnostics&) = delete;
 
     QString logDir() const;
+    /// Whether the run before this one ended abnormally (a crash or a kill: its marker still said running and its process was
+    /// gone). Judged while this run started, before this run's marker was written over it; false after a clean exit, on a first
+    /// run, after a logoff or shutdown (the exit record is written first), and when the marker could not be read.
+    bool previousRunEndedAbnormally() const;
+    /// The one line the screen shows for that (empty when previousRunEndedAbnormally is false); see abnormalExitNotice.
+    QString previousRunNotice() const;
     /// Writes to the log file with the calling thread's name, from any thread. The text is written as it is: it must hold no title,
     /// file name or path (the job lines of diag::JobLog are redacted already).
     diag::LogSink sink() const;
@@ -49,7 +59,7 @@ public:
     void setRunningJobs(std::function<int()> runningJobs);
     /// The window's close: the exit that follows is the user's own.
     void markUserExit();
-    /// Ends the hang watch and joins its thread (bounded: a dump that never ends is left behind after 2 s). main calls it as soon
+    /// Ends the hang watch and joins its thread (bounded: a tick that never ends is left behind after 2 s). main calls it as soon
     /// as the event loop has ended, so the teardown that follows (up to about 1.5 s for a job) is never taken for a hang.
     void stopWatching() noexcept;
     /// True while the hang watch thread runs (not before the event loop has run once, not after stopWatching).

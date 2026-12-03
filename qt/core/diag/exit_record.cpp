@@ -17,10 +17,10 @@ ExitDescription describeExit(bool userRequested, int runningJobs, std::chrono::m
                                          : QStringLiteral("등록된 작업 ") + QString::number(runningJobs) + QStringLiteral("개");
     const QString details = QStringLiteral("가동 ") + formatUptime(uptime) + QStringLiteral(", ") + jobs;
     if (userRequested) {
-        return {false, QStringLiteral("JVM 종료 시작: 사용자가 창을 닫음 (") + details + QStringLiteral(")")};
+        return {false, QStringLiteral("종료 시작: 사용자가 창을 닫음 (") + details + QStringLiteral(")")};
     }
     const QString note = uncaughtBefore ? QStringLiteral(" | 직전에 처리되지 않은 예외가 있었음") : QString();
-    return {true, QStringLiteral("JVM 종료 시작: 창을 닫지 않은 종료 (콘솔 종료, SIGTERM, 로그오프·시스템 종료, 또는 처리되지 않은 예외 뒤의 종료) (") +
+    return {true, QStringLiteral("종료 시작: 창을 닫지 않은 종료 (콘솔 종료, SIGTERM, 로그오프·시스템 종료, 또는 처리되지 않은 예외 뒤의 종료) (") +
                       details + QStringLiteral(")") + note};
 }
 

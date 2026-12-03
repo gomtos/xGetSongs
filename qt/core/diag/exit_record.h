@@ -11,8 +11,8 @@
 #include "diag/log_sink.h"
 
 // The record of an exit, whatever the reason: the line that tells a closed window from a process that was terminated from
-// outside, which otherwise leaves no trace. Port of ExitLogger.kt. The wording is Kotlin's, `JVM 종료 시작` included, so that
-// old and new logs read alike (the author kept it; changing the words is a one-line decision for the owner). The Java shutdown
+// outside, which otherwise leaves no trace. Port of ExitLogger.kt. The wording is Kotlin's except `종료 시작`, where Kotlin
+// says `JVM 종료 시작` (the owner's decision of 2026-11-29: there is no JVM in this build). The Java shutdown
 // hook itself has no counterpart: the app calls logExit.
 namespace xgs::diag {
 

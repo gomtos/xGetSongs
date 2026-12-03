@@ -26,7 +26,10 @@ inline const QString DIAGNOSTICS_LOGGER_NAME = QStringLiteral("xgs.diagnostics")
 /// Tells what the marker of the previous run says and writes the marker of this one. A marker that was edited by hand, a process
 /// table that fails, a start time that cannot be read: none of that may keep the app from starting, so each step is guarded and
 /// a failure is a WARN line. nullptr when the marker of this run cannot be set up at all (nothing is rewritten at exit then).
-std::unique_ptr<RunMarkerFile> startMarker(const QString& logDir, const Processes& processes, const LogSink& log);
+/// previous (may be null) gets what the marker of the previous run said, judged before this run's marker is written over it; it
+/// is left as PreviousRunNone when the marker could not be read or judged.
+std::unique_ptr<RunMarkerFile> startMarker(const QString& logDir, const Processes& processes, const LogSink& log,
+                                           PreviousRun* previous = nullptr);
 
 class RunRecord {
 public:
@@ -38,6 +41,10 @@ public:
     /// The job count source for the exit record (-1 until set).
     void setRunningJobs(std::function<int()> runningJobs);
     int runningJobs() const;
+
+    /// Whether the run before this one ended abnormally (see endedAbnormally), as judged when this record was made: before this
+    /// run's marker replaced it.
+    bool previousRunEndedAbnormally() const { return m_previousAbnormal; }
 
     /// The window's close handler calls this: the exit that follows is the user's own.
     void markUserExit();
@@ -51,6 +58,7 @@ public:
 private:
     LogSink m_log;
     std::unique_ptr<RunMarkerFile> m_marker;
+    bool m_previousAbnormal = false;
     std::atomic<bool> m_uncaughtSeen{false};
     std::unique_ptr<ExitRecord> m_exit;
 };
