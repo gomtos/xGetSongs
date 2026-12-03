@@ -11,3 +11,6 @@ out/
 /*/bin/
 # The mockups of the brainstorming visual companion
 /.superpowers/
+# What the removed Kotlin, Rust and Tauri code left on disk (build output; the sources are at the tag last-kotlin-tauri)
+/shell/
+/sidecar-host/
