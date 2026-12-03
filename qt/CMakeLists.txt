@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-# The version of the app (the about dialog shows it; tauri.conf.json of the Tauri shell has the same).
+# The version of the app (the about dialog shows it).
 project(xgetsongs VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -27,4 +27,3 @@ add_subdirectory(webview)
 add_subdirectory(ui)
 add_subdirectory(app)
 add_subdirectory(tests)
-add_subdirectory(tools)

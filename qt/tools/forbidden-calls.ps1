@@ -12,14 +12,13 @@
 #    canonicalFilePath). The same work is done by xgs::kt and xgs::json. One exception, $allowedQ2a: `normalized(` in
 #    qt/core/text/kt_text.cpp, which implements kt::nfkc with it. (A QString::number of a double without a format argument
 #    cannot be told from one of an integer here; reviews look for it.)
-# 3. Every text file under qt/, whatever its extension, except qt/spike (and this script, which names them; a file with a
+# 3. Every text file under qt/, whatever its extension, except this script (which names them; a file with a
 #    NUL byte is taken as binary and skipped, and reported): names of JDK internals. The project is MIT
 #    licensed and code derived from the OpenJDK must not enter it (a ruling of the Q1 stage).
 # Exit code 1 on any hit, with the hits printed; 0 and the number of files looked at otherwise.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $qt = Join-Path $root 'qt'
-$spike = Join-Path $qt 'spike'
 $self = $MyInvocation.MyCommand.Path
 
 $forbidden = [regex]::new('isSpace\(|isLetterOrNumber\(|isLetter\(|isDigit\(|toLower\(|toUpper\(|trimmed\(|simplified\(|CaseInsensitive|QRegularExpression|isUpper\(|isLower\(|isNumber\(|isPunct\(|toCaseFolded\(|localeAwareCompare|QLocale', 'Compiled')
@@ -30,7 +29,7 @@ $internals = [regex]::new('compareToCI|StringUTF16|regionMatchesCI|BreakIterator
 
 function Get-Files([string]$dir) {
     Get-ChildItem -LiteralPath $dir -Recurse -File | Where-Object {
-        $_.FullName -notlike "$spike\*" -and $_.FullName -ne $self
+        $_.FullName -ne $self
     }
 }
 $hits = [System.Collections.Generic.List[string]]::new()
@@ -65,7 +64,7 @@ foreach ($file in $allCoreFiles) {
     }
 }
 
-# JDK internal names: every text file under qt/ except qt/spike and this script, whatever the extension
+# JDK internal names: every text file under qt/ except this script, whatever the extension
 $allFiles = [System.Collections.Generic.List[object]]::new()
 $binaryFiles = [System.Collections.Generic.List[string]]::new()
 foreach ($file in @(Get-Files $qt)) {
@@ -81,7 +80,7 @@ foreach ($file in $allFiles) {
     }
 }
 
-Write-Output "looked at $($coreFiles.Count) files under qt/core and qt/ui for the Q1 list (kt_text.* and kt_tables.inc excluded), $($allCoreFiles.Count) for the Q2a list, and $($allFiles.Count) text files under qt/ (qt/spike excluded)"
+Write-Output "looked at $($coreFiles.Count) files under qt/core and qt/ui for the Q1 list (kt_text.* and kt_tables.inc excluded), $($allCoreFiles.Count) for the Q2a list, and $($allFiles.Count) text files under qt/"
 if ($binaryFiles.Count -gt 0) { Write-Output "skipped as binary (a NUL byte): $($binaryFiles -join ', ')" }
 if ($hits.Count -gt 0) {
     $hits | ForEach-Object { Write-Output $_ }
