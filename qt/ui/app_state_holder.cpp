@@ -21,7 +21,7 @@ namespace {
 /// How long the options must stay unchanged before they are written.
 constexpr int SaveDelayMs = 400;
 
-const QString LostConnection = u"서버와의 연결이 끊어졌습니다."_s;
+const QString LostConnection = u"작업 상태를 받지 못했습니다."_s;
 
 static_assert(std::chrono::steady_clock::is_steady, "the default clock must not follow the wall clock");
 
@@ -97,7 +97,7 @@ QString messageOf(const Outcome<T>& outcome) {
 }  // namespace
 
 QString failureMessage(const QString& detail) {
-    return u"서버와 통신 중 오류가 발생했습니다: "_s + detail;
+    return u"작업 처리 중 오류가 발생했습니다: "_s + detail;
 }
 
 // ---- QTimerScheduler ----------------------------------------------------------------

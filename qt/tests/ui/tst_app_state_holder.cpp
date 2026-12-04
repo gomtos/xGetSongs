@@ -1194,7 +1194,7 @@ private slots:
 
         QCOMPARE(row(r.holder, 1).status, done(LyricsOutcome::Online));
         QCOMPARE(row(r.holder, 3).status, ready);
-        QCOMPARE(state(r.holder).error, some(u"서버와의 연결이 끊어졌습니다."_s));
+        QCOMPARE(state(r.holder).error, some(u"작업 상태를 받지 못했습니다."_s));
     }
 
     void aCancelledJobKeepsTheOutcomeOfTheRowsThatFinished() {
@@ -1306,7 +1306,7 @@ private slots:
         r.api.flush();
 
         QCOMPARE(state(r.holder).phase, Phase::Finished);
-        QCOMPARE(state(r.holder).error, some(u"서버와의 연결이 끊어졌습니다."_s));
+        QCOMPARE(state(r.holder).error, some(u"작업 상태를 받지 못했습니다."_s));
     }
 
     void aJobThatCannotStartReturnsToThePreview() {
@@ -1403,7 +1403,7 @@ private slots:
         r.api.flush();
 
         QCOMPARE(state(r.holder).phase, Phase::Finished);
-        QCOMPARE(state(r.holder).error, some(u"서버와의 연결이 끊어졌습니다."_s));
+        QCOMPARE(state(r.holder).error, some(u"작업 상태를 받지 못했습니다."_s));
         QCOMPARE(row(r.holder, 1).status, ready);
     }
 
@@ -1564,7 +1564,7 @@ private slots:
         r.api.resolveError = rawError(u"invoke is not defined"_s);  // a failure that is not a message of the engine
         r.resolve();
 
-        QCOMPARE(state(r.holder).error, some(u"서버와 통신 중 오류가 발생했습니다: invoke is not defined"_s));
+        QCOMPARE(state(r.holder).error, some(u"작업 처리 중 오류가 발생했습니다: invoke is not defined"_s));
     }
 
     // ---- what the TypeScript port added after the review of stage 3 ------------------------------------------------
