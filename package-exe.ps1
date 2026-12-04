@@ -7,7 +7,7 @@
 #   - an exe that cannot be replaced (xGetSongs is running) stops the script with a message before anything is changed: no
 #     process is ended, and the old exe stays as it was. The new exe is first copied next to it under another name and only then
 #     moved over it, so a failure never leaves a half-written xGetSongs.exe.
-# The old Tauri build of this script is package-exe-tauri.ps1.
+# The script that packaged the old Tauri build is at the git tag last-kotlin-tauri.
 #
 # -Destination  the folder that gets xGetSongs.exe (default: dist in this folder)
 # -Source       the exe to put there (default: build\qt\xGetSongs.exe, the build's output)

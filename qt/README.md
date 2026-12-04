@@ -7,7 +7,7 @@ C++20 / Qt 6 Widgets로 다시 쓰는 xGetSongs. 이 폴더가 앱의 소스 전
 - Visual Studio 2022 (MSVC, 함께 오는 CMake와 Ninja)
 - vcpkg (저장소 밖). 프리셋은 그 위치를 환경 변수 `VCPKG_ROOT`에서 읽는다. 이 PC에서는 `C:\dev\vcpkg`. 기준선 커밋 `4702e381dbbd9b54d3f7e1eb565cd8981c1814cd`(`qt/vcpkg.json`의 `builtin-baseline`)
 - Qt 6.11.3 (vcpkg 포트 `qtbase`), 트리플렛 `x64-windows-static`(Qt와 CRT 정적 링크)
-- 지원 Windows: Windows 10 이상 (`_WIN32_WINNT=0x0A00`)
+- 지원 Windows: Windows 10 1903 이상 (`_WIN32_WINNT=0x0A00`, exe가 시스템의 `icuuc.dll`을 쓴다)
 
 ## 공통 명령
 
