@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
     if (style.open(QIODevice::ReadOnly)) app.setStyleSheet(QString::fromUtf8(style.readAll()));
 
     xgs::ui::SettingsStore settings(paths.settingsFile());
-    xgs::ui::PlaylistStore playlists(paths.playlistsFile());
+    xgs::ui::PlaylistStore playlists(paths.playlistsFile(), xgs::ui::defaultPlaylists());
     auto services = std::make_unique<xgs::app::AppServices>(paths, log);
     if (diagnostics) diagnostics->setRunningJobs([target = services.get()] { return target->runningJobs(); });
     auto window = std::make_unique<xgs::app::MainWindow>(services->api(), settings, playlists, services->remotePlaylists());

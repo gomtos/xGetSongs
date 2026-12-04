@@ -77,11 +77,30 @@ Reading read(const QString& path) {
 
 }  // namespace
 
-PlaylistStore::PlaylistStore(QString filePath) : m_filePath(std::move(filePath)) {}
+QList<Playlist> defaultPlaylists() {
+    return {
+        {u"최신 가요"_s, u"PL2HEDIx6Li8jGsqCiXUq9fzCqpH99qqHV"_s},
+        {u"빌보드 차트"_s, u"PLUMJYOoO2JQ8UVF6Pv2x0UcN0T3i9qPBw"_s},
+        {u"클럽 뮤직"_s, u"PLkqz3S84Tw-SGSkKPXPVARuqMWckmBagr"_s},
+        {u"카페 뮤직"_s, u"PLEtWbaAhkGs1n4A9TJIY3iZ6QqotYFQjz"_s},
+        {u"힐링 뮤직"_s, u"PLVOg0Tv5iNVaCwYb-8ZqqrHsEX5D6fi9L"_s},
+        {u"클래식 뮤직"_s, u"PLHYH849F5Tn2NO56pgBoQa0zIcT6rhoH1"_s},
+        {u"가요 2020"_s, u"PL6quRupElPxsilakT-4dIsbKwwabqNFhL"_s},
+        {u"가요 2010"_s, u"PLJbZGCjqGJqdFxzDNjdhIQ5JPiDSbRWLF"_s},
+        {u"가요 2000"_s, u"PLx6jucp0RmNK4MdEj_124xy0Gc6RjhbgG"_s},
+        {u"가요 8090"_s, u"PLM3T8GfkM3OQDQAGvxdp9Gw1Pgogf7pBC"_s},
+        {u"90년대 락발라드"_s, u"PLP1ibqLHNswbSaZPO5r2waGF-n-RXLXmm"_s},
+        {u"연도별 가요"_s, u"PLygelzRXtIvyv1W03FM0I8aRcr5Rt9EO5"_s},
+    };
+}
+
+PlaylistStore::PlaylistStore(QString filePath, QList<Playlist> whenMissing)
+    : m_filePath(std::move(filePath)), m_whenMissing(std::move(whenMissing)) {}
 
 QList<Playlist> PlaylistStore::load() {
     if (m_filePath.isEmpty() || m_filePath.contains(QChar(0))) return {};
-    return read(m_filePath).list;
+    const Reading reading = read(m_filePath);
+    return reading.exists ? reading.list : m_whenMissing;
 }
 
 bool PlaylistStore::save(const QList<Playlist>& playlists) {

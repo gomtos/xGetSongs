@@ -2,11 +2,14 @@
 
 #include <QDir>
 #include <QFile>
+#include <QSet>
 #include <QTemporaryDir>
 
+#include <optional>
 #include <thread>
 #include <vector>
 
+#include "playlist_entry_check.h"
 #include "playlist_store.h"
 
 // The playlist file (design spec §5.3): the format, the empty start, the broken file that is set aside as playlists.json.bad
@@ -16,6 +19,8 @@
 using namespace Qt::StringLiterals;
 using xgs::ui::Playlist;
 using xgs::ui::PlaylistStore;
+using xgs::ui::defaultPlaylists;
+using xgs::ui::playlistIdOf;
 
 namespace {
 
@@ -67,6 +72,42 @@ private slots:
         Rig rig;
         QVERIFY(rig.store().load().isEmpty());
         QVERIFY(rig.files().isEmpty());   // loading writes nothing
+    }
+
+    void aMissingFileIsTheListTheCallerGaveAndNothingIsWritten() {
+        Rig rig;
+        PlaylistStore store(rig.store().filePath(), sample);
+        QCOMPARE(store.load(), sample);
+        QVERIFY(rig.files().isEmpty());
+    }
+
+    void anEmptySavedListStaysEmptyWhateverTheCallerGave() {
+        Rig rig;
+        PlaylistStore store(rig.store().filePath(), sample);
+        QVERIFY(store.save({}));
+        QVERIFY(store.load().isEmpty());
+    }
+
+    void aFileThatCannotBeUsedIsNotReplacedByTheListTheCallerGave() {
+        Rig rig;
+        QFile out(rig.store().filePath());
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        out.write("not json");
+        out.close();
+        PlaylistStore store(rig.store().filePath(), sample);
+        QVERIFY(store.load().isEmpty());
+    }
+
+    void theDefaultListIsTwelveEntriesTheInputFieldWouldTakeWithNoIdTwice() {
+        const QList<Playlist> list = defaultPlaylists();
+        QCOMPARE(list.size(), 12);
+        QSet<QString> seen;
+        for (const Playlist& playlist : list) {
+            QVERIFY(!playlist.name.isEmpty());
+            QCOMPARE(playlistIdOf(playlist.pid), std::optional<QString>(playlist.pid));
+            QVERIFY(!seen.contains(playlist.pid));
+            seen.insert(playlist.pid);
+        }
     }
 
     void whatWasSavedIsLoadedInTheSameOrder() {
