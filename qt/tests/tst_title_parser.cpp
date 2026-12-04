@@ -177,12 +177,17 @@ private slots:
         ASSERT_PARSED(u"❤️ Artist - Song"_s, u"Artist"_s, u"Song"_s);
     }
 
-    // Characterization, not a wish: the Kotlin app's stripLeadingJunk drops every surrogate unit at the start, so a letter
-    // outside the BMP (here U+1D49C, mathematical script A) is dropped like an emoji. This reproduces the Kotlin behaviour
-    // (the expected values are the Kotlin code's answers, kind T of the differential tool); it is listed in the stage report
-    // as a suspected Kotlin bug. Do not "fix" it here without changing the Kotlin side first.
-    void leadingNonBmpLettersAreDroppedLikeEmoji() {
-        ASSERT_PARSED(u"\U0001D49Crtist - Song"_s, u"rtist"_s, u"Song"_s);
+    // A letter or a digit outside the BMP at the start of a title stays (mathematical script, a rare ideograph); the Kotlin code
+    // dropped it with the emoji (user decision 2026-12-04 to differ). Emoji before it still go.
+    void leadingNonBmpLettersStay() {
+        ASSERT_PARSED(u"𝒜rtist - Song"_s, u"𝒜rtist"_s, u"Song"_s);
+        ASSERT_PARSED(u"𠀀𠀁 - Song"_s, u"𠀀𠀁"_s, u"Song"_s);
+        ASSERT_PARSED(u"🎵 𝒜rtist - Song"_s, u"𝒜rtist"_s, u"Song"_s);
+    }
+
+    void leadingEmojiAndLoneSurrogatesStillGo() {
+        ASSERT_PARSED(u"🎵🇰🇷 Artist - Song"_s, u"Artist"_s, u"Song"_s);
+        ASSERT_PARSED(QString(QChar(0xD83C)) + u"Artist - Song"_s, u"Artist"_s, u"Song"_s);
     }
 
     // ---- any leading [..] tag is dropped, not only known ones ------------------------------

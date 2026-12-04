@@ -66,12 +66,22 @@ struct Span {
 };
 
 // The closing bracket of an opening one of BRACKETED (`(` `[` `{` `<`), or of PARENTHESISED (`(` only); 0 for anything else.
+// The full-width forms of the four (U+FF08 U+FF3B U+FF5B U+FF1C) and the CJK brackets that hold a tag rather than a title
+// (U+3010 lenticular, U+3014 tortoise shell) count as well: the Kotlin code knew the ASCII ones only, so a title with a
+// full-width tag found no lyrics (user decision 2026-12-04). Corner and angle brackets (U+300C, U+300E, U+3008, U+300A) are
+// left alone on purpose, because they usually hold the title itself.
 char16_t closerOf(char16_t unit, bool parenthesesOnly) {
     switch (unit) {
         case u'(': return u')';
+        case 0xFF08: return 0xFF09;
         case u'[': return parenthesesOnly ? 0 : u']';
         case u'{': return parenthesesOnly ? 0 : u'}';
         case u'<': return parenthesesOnly ? 0 : u'>';
+        case 0xFF3B: return parenthesesOnly ? 0 : 0xFF3D;
+        case 0xFF5B: return parenthesesOnly ? 0 : 0xFF5D;
+        case 0xFF1C: return parenthesesOnly ? 0 : 0xFF1E;
+        case 0x3010: return parenthesesOnly ? 0 : 0x3011;
+        case 0x3014: return parenthesesOnly ? 0 : 0x3015;
         default: return 0;
     }
 }
@@ -79,7 +89,7 @@ char16_t closerOf(char16_t unit, bool parenthesesOnly) {
 // The matches of BRACKETED `\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}|<[^<>]*>` (or of PARENTHESISED `\(([^()]*)\)`), left to right
 // and without overlap: at an opening bracket, the match is there when the first bracket of the same kind after it (opening or
 // closing) is the closing one; the next search starts after a match, or one unit further on when there was none. (The class
-// [^()] takes any code point, so a surrogate pair inside changes nothing: the brackets are ASCII.)
+// [^()] takes any code point, so a surrogate pair inside changes nothing: every bracket is one UTF-16 unit.)
 QList<Span> findPairs(const QString& text, bool parenthesesOnly) {
     QList<Span> found;
     const qsizetype length = text.size();

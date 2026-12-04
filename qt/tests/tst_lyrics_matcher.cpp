@@ -96,6 +96,32 @@ private slots:
         QCOMPARE(titleVariants(u"A [B (C)] D"_s), QStringList({u"A [B (C)] D"_s, u"A D"_s}));
     }
 
+    // Full-width brackets and the CJK tag brackets are brackets too (user decision 2026-12-04; the Kotlin code took ASCII only).
+    void fullWidthAndCjkTagBracketsAreTakenToo() {
+        QCOMPARE(titleVariants(u"Title【MV】"_s), QStringList({u"Title【MV】"_s, u"Title"_s}));
+        QCOMPARE(titleVariants(u"Title（Sub）"_s), QStringList({u"Title（Sub）"_s, u"Title"_s}));
+        QCOMPARE(titleVariants(u"Title［A］｛B｝＜C＞〔D〕"_s),
+                 QStringList({u"Title［A］｛B｝＜C＞〔D〕"_s, u"Title"_s}));
+        QCOMPARE(titleVariants(u"【MV】 Title (Sub)"_s), QStringList({u"【MV】 Title (Sub)"_s, u"Title"_s}));
+        QVERIFY(isMatch(query({.title = u"Dummy song【MV】"_s}), candidate({.trackName = u"Dummy song"_s})));
+    }
+
+    void aVersionMarkerInAFullWidthBracketStillKeepsTheShorterFormOut() {
+        QVERIFY(!isMatch(query({.title = u"Dummy song【Remix】"_s}), candidate({.trackName = u"Dummy song"_s})));
+    }
+
+    void cornerAndAngleBracketsAndUnpairedOnesAreNotBrackets() {
+        QCOMPARE(titleVariants(u"「Title」"_s), QStringList({u"「Title」"_s}));
+        QCOMPARE(titleVariants(u"《Title》"_s), QStringList({u"《Title》"_s}));
+        QCOMPARE(titleVariants(u"Title【MV)"_s), QStringList({u"Title【MV)"_s}));
+        QCOMPARE(titleVariants(u"Title（MV)"_s), QStringList({u"Title（MV)"_s}));
+    }
+
+    void anArtistInFullWidthParenthesesIsAVariant() {
+        QCOMPARE(artistVariants(u"Ga（Na）"_s), QStringList({u"Ga（Na）"_s, u"Ga"_s, u"Na"_s}));
+        QCOMPARE(artistVariants(u"Ga【Na】"_s), QStringList({u"Ga【Na】"_s}));
+    }
+
     void aTitleThatIsOnlyBracketsKeepsOnlyItself() {
         QCOMPARE(titleVariants(u"(Live)"_s), QStringList({u"(Live)"_s}));
         QCOMPARE(titleVariants(u"(A) [B]"_s), QStringList({u"(A) [B]"_s}));

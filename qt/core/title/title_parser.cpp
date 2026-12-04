@@ -65,6 +65,17 @@ QString stripLeadingJunk(const QString& s) {
     for (qsizetype k = 0; k < s.size(); ++k) {
         const QChar c = s.at(k);
         const char16_t u = c.unicode();
+        // A surrogate pair is junk (an emoji, a flag, a skin tone) unless it is a letter or a digit: the Kotlin code dropped
+        // every surrogate, and with it the first letter of a title in mathematical script or in a rare ideograph (user
+        // decision 2026-12-04). A surrogate without its other half is still junk.
+        if (c.isHighSurrogate() && k + 1 < s.size() && s.at(k + 1).isLowSurrogate()) {
+            if (kt::isLetterOrDigit(QChar::surrogateToUcs4(c, s.at(k + 1)))) {
+                i = k;
+                break;
+            }
+            ++k;
+            continue;
+        }
         const bool junk = kt::isWhitespace(c) || kt::isSurrogate(c) || u == 0xFE0F || u == 0x200D || (u >= 0x2190 && u <= 0x2BFF);
         if (!junk) {
             i = k;
