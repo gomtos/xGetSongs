@@ -6,7 +6,7 @@ class SmokeTest : public QObject {
     Q_OBJECT
 private slots:
     void versionIsSet() {
-        QCOMPARE(xgs::version(), QStringLiteral("0.1.0"));
+        QCOMPARE(xgs::version(), QStringLiteral("0.2.0"));
     }
 };
 
